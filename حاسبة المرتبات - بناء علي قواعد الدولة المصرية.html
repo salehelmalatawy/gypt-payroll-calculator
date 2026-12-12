@@ -1,0 +1,537 @@
+<title>حاسبة المرتب المصرية</title>
+<meta name="claude:search" content="Egyptian salary calculator that converts gross salary to net and net to gross, showing income tax brackets, social insurance shares by branch and employer cost. The person types a monthly salary, sees a live Cairo clock, the tax rules in force today picked automatically, a payslip breakdown, a bar of where each pound goes and a five-year raise projection. Styled like an Egyptian banknote with deep green security-print patterns, mint and coral accents, Arabic right-to-left. Also called a payroll calculator, net pay calculator or مرتب صافي.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="حاسبة مفتوحة المصدر لصافي وإجمالي المرتب في مصر: شرائح القانون 7 لسنة 2024، التأمينات وفق القانون 148 لسنة 2019، الإعفاء الإضافي لذوي الإعاقة، تكلفة صاحب العمل والعلاوة السنوية.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@500;700&family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work tool with personality, shared on LinkedIn
+   IDEA an Egyptian banknote: deep green security print, fine guilloche lines, serial-number figures
+   PICTURE the result card printed like a note: the net figure large, a bar of where each pound goes, the bracket ladder
+   COLOUR banknote green #0c3b2e ground band, mint #7ee2b8 for net, coral #ff7a59 for tax, sky #8fc3ff for insurance, sand #f2d48a for employer
+   TYPE Reem Kufi 700 display + IBM Plex Sans Arabic text
+   LAYOUT laptop: green header band, then controls card beside the banknote result; phone: header, result, controls */
+:root{color-scheme:light dark;--bg:light-dark(#eef5f1,#07140f);--card:light-dark(#ffffff,#0f2019);--ink:light-dark(#10211a,#e6f1ec);--mute:light-dark(#4f6159,#94aaa0);--rule:light-dark(#d4e2db,#1f3a2f);--note:#0c3b2e;--note2:#124d3c;--line:rgba(126,226,184,.14);--net:#7ee2b8;--tax:#ff7a59;--ins:#8fc3ff;--mar:#c9b8ff;--er:#f2d48a;--acc:light-dark(#0f6b50,#7ee2b8);--warn:light-dark(#fff1d6,#3a2c10);--warnink:light-dark(#6b4a00,#f6d68a)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans Arabic",system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(22px,3.5vw,44px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin-inline:auto}
+.top{background:var(--note);color:#eaf7f0;position:relative;overflow:hidden;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + clamp(22px,3.5vw,44px))}
+.top>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.top .wrap{position:relative;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:18px}
+h1{font-family:"Reem Kufi","IBM Plex Sans Arabic",sans-serif;font-size:clamp(32px,4.6vw,50px);line-height:1.15;margin:0 0 6px}
+h2{font-family:"Reem Kufi","IBM Plex Sans Arabic",sans-serif;font-size:24px;line-height:1.3;margin:0 0 14px}
+.lede{margin:0;max-width:60ch;opacity:.85}
+.live{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chip{display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(126,226,184,.35);border-radius:30px;padding:5px 12px;font-size:14px;background:rgba(255,255,255,.05);white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--net);box-shadow:0 0 0 0 rgba(126,226,184,.6);animation:pulse 2s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 8px rgba(126,226,184,0)}100%{box-shadow:0 0 0 0 rgba(126,226,184,0)}}
+.modes{display:flex;border:1px solid rgba(126,226,184,.4);border-radius:12px;overflow:hidden;background:rgba(0,0,0,.15)}
+.modes button{font:inherit;font-weight:500;border:0;background:transparent;color:#eaf7f0;padding:10px 18px;min-height:44px;cursor:pointer}
+.modes button[aria-pressed=true]{background:var(--net);color:var(--note)}
+.main{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:24px;align-items:start}
+.panel{background:var(--card);border:1px solid var(--rule);border-radius:16px;padding:18px}
+label.f{display:block;font-weight:500;font-size:15px;margin:0 0 4px}
+.field{margin-bottom:14px}
+input[type=number],select{font:inherit;font-size:16px;width:100%;padding:10px 12px;border:1px solid var(--rule);border-radius:10px;background:var(--bg);color:var(--ink);min-height:44px}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.chk{display:flex;gap:10px;align-items:flex-start;font-size:15px;margin:0 0 10px;cursor:pointer}
+.chk input{width:20px;height:20px;margin-top:3px;accent-color:var(--acc);flex:none}
+.hint{font-size:13px;color:var(--mute);margin-top:3px}
+.sub{border-top:1px dashed var(--rule);margin-top:14px;padding-top:14px}
+.btn{font:inherit;min-height:44px;width:100%;border:1px solid var(--rule);border-radius:10px;background:transparent;color:var(--ink);cursor:pointer}
+.btn:hover{border-color:var(--acc)}
+.note{background:linear-gradient(135deg,var(--note),var(--note2));color:#eaf7f0;border-radius:20px;padding:clamp(18px,2.6vw,30px);position:relative;overflow:hidden;display:grid;gap:20px}
+.note>svg.g{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.note>*:not(svg){position:relative}
+.serial{display:flex;justify-content:space-between;gap:10px;font-size:13px;opacity:.7;letter-spacing:.04em}
+.big .lab{display:block;font-size:15px;opacity:.8}
+.big .num{font-family:"Reem Kufi","IBM Plex Sans Arabic",sans-serif;font-size:clamp(48px,7.4vw,84px);font-weight:700;line-height:1.05;color:var(--net);font-variant-numeric:tabular-nums;white-space:nowrap}
+.big .unit{font-size:18px;opacity:.75;margin-inline-start:8px}
+.bar{display:flex;height:58px;border-radius:12px;overflow:hidden;background:rgba(0,0,0,.25)}
+.bar div{height:100%;transition:width .4s}
+.legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(8em,1fr));gap:10px 18px;margin-top:12px}
+.legend div{font-size:14px;opacity:.9}
+.legend b{display:block;font-size:20px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-inline-end:6px;vertical-align:-1px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:1px;background:rgba(126,226,184,.18);border-radius:12px;overflow:hidden}
+.figs div{padding:12px 14px;font-size:14px;background:rgba(7,30,22,.55)}
+.figs b{display:block;font-size:21px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.warn{background:var(--warn);color:var(--warnink);border-radius:12px;padding:12px 14px;font-size:15px}
+.note .warn{background:rgba(242,212,138,.15);color:var(--er);border:1px solid rgba(242,212,138,.4)}
+.ladder{display:grid;gap:6px}
+.rung{display:grid;grid-template-columns:4.8em minmax(0,1fr) 7.6em;gap:10px;align-items:center;font-size:14px}
+.track{height:26px;background:rgba(255,255,255,.07);border-radius:6px;overflow:hidden;position:relative}
+.track span{position:absolute;inset-block:0;inset-inline-start:0;background:var(--tax);border-radius:6px;transition:width .4s}
+.track em{position:absolute;inset-inline-start:8px;top:3px;font-style:normal;font-size:12px}
+.rung .v{text-align:end;white-space:nowrap}
+.rung.off{opacity:.32}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:start;padding:9px 8px;border-bottom:1px solid var(--rule);white-space:nowrap}
+th{font-size:13px;color:var(--mute);font-weight:500}
+td.w{white-space:normal}
+td.neg{color:light-dark(#c2412d,#ff9a80)}
+tr.tot td{font-weight:700;border-top:2px solid var(--ink)}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:20px;background:light-dark(#dff3ea,#16352a);color:var(--ink)}
+.tag.est{background:var(--warn);color:var(--warnink)}
+.tag.now{background:var(--acc);color:light-dark(#fff,#07140f)}
+.notes{font-size:15px;color:var(--mute)}
+.notes li{margin-bottom:6px}
+.notes a{color:var(--acc)}
+.log{list-style:none;padding:0;margin:0}
+.log li{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:10px;padding:8px 0;border-bottom:1px solid var(--rule)}
+.log time{font-weight:500;color:var(--ink);white-space:nowrap}
+footer{font-size:14px;color:var(--mute)}
+.sig{font-family:"Reem Kufi","IBM Plex Sans Arabic",sans-serif;font-weight:700;background:linear-gradient(90deg,#7ee2b8,#8fc3ff,#c9b8ff,#ff7a59,#f2d48a,#7ee2b8);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:sheen 8s linear infinite;white-space:nowrap}
+@keyframes sheen{to{background-position:300% 0}}
+.byline{margin-top:8px;font-size:clamp(16px,1.6vw,19px);direction:ltr;text-align:right}
+.sigcard{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;background:var(--note);color:#cfe7dc;border-radius:18px;padding:18px clamp(18px,3vw,28px);position:relative;overflow:hidden}
+.sigcard::after{content:"";position:absolute;inset:0;border-radius:18px;padding:1.5px;background:linear-gradient(90deg,#7ee2b8,#8fc3ff,#c9b8ff,#ff7a59,#f2d48a);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
+.sigcard .sig{font-size:clamp(18px,2.4vw,24px);direction:ltr}
+.eos{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:24px;align-items:start}
+.eosOut{display:grid;gap:14px}
+.who{display:grid;grid-template-columns:repeat(auto-fit,minmax(13em,1fr));gap:12px}
+.who>div{border:1px solid var(--rule);border-radius:14px;padding:14px;background:var(--bg)}
+.who h3{margin:0 0 6px;font-size:16px}
+.who .amt{font-family:"Reem Kufi","IBM Plex Sans Arabic",sans-serif;font-size:28px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(max-width:900px){.eos{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.sig{animation:none}}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}.note{order:-1}.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:7px 4px}.rung{grid-template-columns:4em minmax(0,1fr) 6.4em}.log li{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.bar div,.track span{transition:none}.dot{animation:none}}
+</style>
+
+<div dir="rtl" lang="ar">
+<header class="band top">
+  <svg id="topG" aria-hidden="true"></svg>
+  <div class="wrap">
+    <div>
+      <h1>حاسبة المرتب المصرية</h1>
+      <p class="lede">من الإجمالي للصافي والعكس، بشرائح القانون 7 لسنة 2024 وتأمينات القانون 148 لسنة 2019، وتكلفة صاحب العمل.</p>
+      <div class="byline"><span class="sig">Created and Developed by Dr Saleh El-Malatawy</span></div>
+      <div class="live">
+        <span class="chip"><span class="dot"></span><span id="clock">القاهرة</span></span>
+        <span class="chip" id="inForce">القواعد السارية</span>
+        <span class="chip" id="countdown" hidden></span>
+      </div>
+    </div>
+    <div class="modes" role="group" aria-label="اتجاه الحساب">
+      <button id="mG" aria-pressed="true">الإجمالي ← الصافي</button>
+      <button id="mN" aria-pressed="false">الصافي ← الإجمالي</button>
+    </div>
+  </div>
+</header>
+
+<section class="band"><div class="wrap main">
+  <form class="panel" id="frm" autocomplete="off">
+    <div class="field">
+      <label class="f" for="amt" id="amtL">إجمالي المرتب الشهري (جنيه)</label>
+      <input type="number" id="amt" min="0" step="any" value="20000" inputmode="decimal">
+    </div>
+    <div class="field">
+      <label class="f" for="yr">قواعد سنة</label>
+      <select id="yr"></select>
+      <div class="hint" id="yrHint"></div>
+    </div>
+    <label class="chk"><input type="checkbox" id="ins" checked><span>مؤمَّن عليه بالتأمينات الاجتماعية</span></label>
+    <label class="chk"><input type="checkbox" id="same" checked><span>أجر الاشتراك التأميني = الإجمالي</span></label>
+    <div class="field" id="iwBox" hidden>
+      <label class="f" for="iw">أجر الاشتراك التأميني الشهري</label>
+      <input type="number" id="iw" min="0" step="any" value="15000" inputmode="decimal">
+      <div class="hint">القانون يلزم بالتأمين على الأجر الفعلي داخل الحدين.</div>
+    </div>
+    <label class="chk"><input type="checkbox" id="dis"><span>شخص ذو إعاقة أو يرعى فعليًا شخصًا ذا إعاقة<br><span class="hint">+50% على الإعفاء الشخصي (قانون 10 لسنة 2018) بشرط بطاقة الخدمات المتكاملة.</span></span></label>
+    <label class="chk"><input type="checkbox" id="mar" checked><span>خصم صندوق الشهداء 0.05%</span></label>
+    <label class="chk"><input type="checkbox" id="uhi"><span>محافظة يطبق فيها التأمين الصحي الشامل<br><span class="hint">العامل 1% وصاحب العمل 4% (حد أدنى 50 جنيه). تقريبي.</span></span></label>
+    <div class="sub">
+      <div class="field">
+        <label class="f" for="prv">أقساط تأمين حياة/صحي خاص سنويًا</label>
+        <input type="number" id="prv" min="0" step="any" value="0" inputmode="decimal">
+        <div class="hint">تُخصم بحد أقصى 15% من صافي الدخل أو 10,000 جنيه، أيهما أقل.</div>
+      </div>
+      <div class="field">
+        <label class="f" for="bon">مكافأة أو أرباح سنوية (إجمالي)</label>
+        <input type="number" id="bon" min="0" step="any" value="0" inputmode="decimal">
+      </div>
+      <div class="field">
+        <label class="f" for="rs">العلاوة السنوية في التوقع</label>
+        <select id="rs">
+          <option value="legal">الحد الأدنى القانوني: 3% من الأجر التأميني</option>
+          <option value="5">5% من الإجمالي</option>
+          <option value="10">10% من الإجمالي</option>
+          <option value="15">15% من الإجمالي</option>
+          <option value="20">20% من الإجمالي</option>
+        </select>
+      </div>
+    </div>
+    <button type="button" class="btn" id="rst">إعادة الضبط</button>
+  </form>
+
+  <div class="note" aria-live="polite">
+    <svg class="g" id="noteG" aria-hidden="true"></svg>
+    <div class="serial"><span id="serialL">EGP · قسيمة</span><span id="serialR"></span></div>
+    <div class="big"><span class="lab" id="bigL">صافي المرتب الشهري</span><span class="num" id="big">0</span><span class="unit">جنيه / شهر</span></div>
+    <div>
+      <div class="bar" id="bar" role="img" aria-label="توزيع الإجمالي"></div>
+      <div class="legend" id="leg"></div>
+    </div>
+    <div class="figs" id="figs"></div>
+    <div class="warn" id="cliff" hidden></div>
+    <div>
+      <h2 style="font-size:19px;margin-bottom:10px">الضريبة على كل شريحة <span style="font-size:13px;opacity:.75" id="colName"></span></h2>
+      <div class="ladder" id="lad"></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap cols">
+  <div class="panel">
+    <h2>قسيمة المرتب</h2>
+    <div class="scroll"><table id="slip"></table></div>
+  </div>
+  <div class="panel">
+    <h2>التأمينات حسب الفرع</h2>
+    <div class="scroll"><table id="insT"></table></div>
+    <div id="bonBox" style="margin-top:24px" hidden><h2>المكافأة السنوية</h2><div class="scroll"><table id="bonT"></table></div></div>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap panel">
+  <h2>توقع خمس سنوات مع العلاوة</h2>
+  <p class="notes" style="margin:0 0 12px">الشرائح الضريبية ثابتة على القانون الحالي. حدود التأمين بعد آخر سنة معلنة تقديرية بزيادة 15% سنويًا مقربة لأقرب 100 جنيه (المادة 53 من اللائحة).</p>
+  <div class="scroll"><table id="proj"></table></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap panel">
+  <h2>مكافأة نهاية الخدمة</h2>
+  <div class="warn" style="margin-bottom:16px">أرقام تقريبية للاسترشاد فقط، وتقبل التغيير حسب القوانين والقرارات واللوائح وأحكام القضاء وشروط عقدك. التعويضات النهائية في حالات الفصل تحددها المحكمة، ومستحقات التأمينات تحددها الهيئة.</div>
+  <div class="eos">
+    <form id="eosF" autocomplete="off">
+      <div class="field"><label class="f" for="eY">سنوات الخدمة لدى صاحب العمل</label><input type="number" id="eY" min="0" step="0.5" value="8" inputmode="decimal"></div>
+      <div class="field"><label class="f" for="eW">آخر أجر شامل شهري</label><input type="number" id="eW" min="0" step="any" inputmode="decimal"><div class="hint">يبدأ بإجمالي المرتب أعلاه.</div></div>
+      <div class="field"><label class="f" for="eR">سبب انتهاء الخدمة</label>
+        <select id="eR">
+          <option value="retire">بلوغ سن المعاش (60)</option>
+          <option value="resign">استقالة</option>
+          <option value="arbitrary">فصل بدون سبب مشروع (عقد غير محدد المدة)</option>
+          <option value="economic">إنهاء لأسباب اقتصادية</option>
+          <option value="fixed">انتهاء عقد محدد المدة أكثر من 5 سنوات بقرار صاحب العمل</option>
+        </select></div>
+      <label class="chk"><input type="checkbox" id="eN"><span>لم يُمنح مهلة إخطار الثلاثة أشهر</span></label>
+      <div class="field"><label class="f" for="eL">رصيد إجازات لم يُستخدم (يوم)</label><input type="number" id="eL" min="0" step="1" value="0" inputmode="numeric"></div>
+      <div class="field"><label class="f" for="eU">سنوات عمل غير مؤمَّن عليها في الشيخوخة (قبل 18 أو بعد 60)</label><input type="number" id="eU" min="0" step="0.5" value="0" inputmode="decimal"></div>
+      <div class="field"><label class="f" for="eP">سنوات اشتراك قبل 2020 (نظام المكافأة القديم)</label><input type="number" id="eP" min="0" step="0.5" value="2" inputmode="decimal"></div>
+      <div class="field"><label class="f" for="eK">عائد استثمار سنوي مفترض لحساب المكافأة</label><input type="number" id="eK" min="0" max="30" step="0.5" value="0" inputmode="decimal"><div class="hint">صفر = تقدير متحفظ بدون عائد.</div></div>
+    </form>
+    <div class="eosOut">
+      <div class="who" id="eWho"></div>
+      <div class="scroll"><table id="eT"></table></div>
+      <p class="notes" style="margin:0" id="eNote"></p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap cols notes">
+  <div class="panel">
+    <h2 style="color:var(--ink)">طريقة الحساب</h2>
+    <ol style="padding-inline-start:20px;margin:0">
+      <li>صافي الدخل السنوي = (الإجمالي − حصة العامل في التأمينات) × 12.</li>
+      <li>يُخصم الإعفاء الشخصي 20,000 جنيه (30,000 لذوي الإعاقة ومن يرعاهم)، ثم أقساط التأمين الخاص في حدودها.</li>
+      <li>يُقرَّب الوعاء لأقرب 10 جنيهات أقل، ويتحدد عمود الجدول حسب مستواه: فوق 600 ألف تسقط الشريحة الصفرية، ثم تسقط الشرائح الأدنى تباعًا حتى 1.2 مليون.</li>
+      <li>أجر الاشتراك = الأجر الفعلي داخل حدي السنة، ونسب الفروع من قانون 148 لسنة 2019.</li>
+      <li>صندوق الشهداء 0.05% من الإجمالي ولا يُخصم من وعاء الضريبة.</li>
+    </ol>
+    <h2 style="color:var(--ink);margin-top:20px">حدود الأداة</h2>
+    <ul style="padding-inline-start:20px;margin:0">
+      <li>للعامل لدى الغير في القطاع الخاص؛ لا تغطي الأجانب غير المقيمين، الحكومة، أصحاب المعاشات، دون 18 أو فوق سن المعاش.</li>
+      <li>الضريبة سنوية مقسومة على 12؛ كشوف الشركات قد توزع التسوية بشكل مختلف.</li>
+      <li>أداة تقديرية وليست استشارة ضريبية؛ راجع محاسبًا قبل الاعتماد عليها في كشوف ملزمة.</li>
+    </ul>
+  </div>
+  <div class="panel">
+    <h2 style="color:var(--ink)">سجل التحديثات</h2>
+    <ul class="log" id="log"></ul>
+    <p style="margin-top:14px">المصادر: <a href="https://eta.gov.eg/sites/default/files/2024-03/law_no.7-2024.pdf">القانون 7/2024</a> · <a href="https://www.nosi.gov.eg/ar/Pages/NOSIlibrary/NOSIlibrary.aspx">قانون 148/2019</a> · <a href="https://portal.eta.gov.eg/ar/node/1382">مصلحة الضرائب</a> · <a href="https://www.nosi.gov.eg/">الهيئة القومية للتأمين الاجتماعي</a></p>
+  </div>
+</div></section>
+
+<footer class="band" style="padding-top:0"><div class="wrap sigcard">
+  <span class="sig">Created and Developed by Dr Saleh El-Malatawy</span>
+  <span>أداة مفتوحة المصدر · <span id="upd"></span></span>
+</div></footer>
+</div>
+
+<script id="engine">
+/* ===== Rules: edit here when a new law or decision is issued ===== */
+const RULES_UPDATED='2026-12-12';
+const RULES={
+  2026:{effective:'2026-01-01',min:2700,max:16700,ee:{oad:9,rew:1,sick:1},er:{oad:12,rew:1,inj:1.5,sick:3.25,unemp:1},minWage:7000,raiseMin:250,est:false},
+  2027:{effective:'2027-01-01',min:3200,max:19300,ee:{oad:9.5,rew:1,sick:1},er:{oad:12.5,rew:1,inj:1.5,sick:3.25,unemp:1},minWage:8500,raiseMin:350,est:false}
+};
+const CHANGELOG=[
+  ['2026-12-12','إضافة مكافأة نهاية الخدمة: تعويضات قانون العمل 14/2025، نظام المكافأة في قانون 148، والمعاملة الضريبية.'],
+  ['2026-12-12','نسب 2027: العامل 11.5% وصاحب العمل 19.25% بعد زيادة تأمين الشيخوخة 1% مناصفة (المادة 19 من قانون 148).'],
+  ['2026-12-12','حدود الاشتراك 2027: 3,200 إلى 19,300 جنيه، وفق مذكرة الهيئة بتاريخ 16 نوفمبر 2026.'],
+  ['2026-12-12','الحد الأدنى للأجور في القطاع الخاص 8,500 جنيه والعلاوة الدورية 3% بحد أدنى 350 جنيه من يناير 2027.'],
+  ['2026-12-12','القانون 151 لسنة 2026 لم يغيّر شرائح المرتبات ولا الإعفاء الشخصي.']
+];
+const KNOWN_YEARS=Object.keys(RULES).map(Number).sort();
+function params(y){
+  if(RULES[y])return RULES[y];
+  if(y<KNOWN_YEARS[0])return RULES[KNOWN_YEARS[0]];
+  const b=params(y-1),r=v=>Math.round(v*1.15/100)*100;
+  return {effective:y+'-01-01',min:r(b.min),max:r(b.max),ee:b.ee,er:b.er,minWage:b.minWage,raiseMin:b.raiseMin,est:true};
+}
+function yearInForce(isoDate){
+  let y=KNOWN_YEARS[0];
+  for(const k of KNOWN_YEARS)if(RULES[k].effective<=isoDate)y=k;
+  const cal=+isoDate.slice(0,4);
+  return Math.max(y,cal);
+}
+const PERSONAL_EXEMPTION=20000;
+/* Law 7/2024, Article 8: [column upper limit, [[bracket upper, rate%]...]] */
+const COLS=[
+  [600000,[[40000,0],[55000,10],[70000,15],[200000,20],[400000,22.5],[Infinity,25]]],
+  [700000,[[55000,10],[70000,15],[200000,20],[400000,22.5],[Infinity,25]]],
+  [800000,[[70000,15],[200000,20],[400000,22.5],[Infinity,25]]],
+  [900000,[[200000,20],[400000,22.5],[Infinity,25]]],
+  [1200000,[[400000,22.5],[Infinity,25]]],
+  [Infinity,[[1200000,25],[Infinity,27.5]]]
+];
+function incomeTax(taxable){
+  const ti=Math.max(0,Math.floor(taxable/10)*10);
+  const ci=COLS.findIndex(c=>ti<=c[0]);
+  let prev=0,total=0;const parts=[];
+  for(const [up,rate] of COLS[ci][1]){
+    const slice=Math.max(0,Math.min(ti,up)-prev);
+    const t=slice*rate/100;total+=t;
+    parts.push({from:prev,to:up,rate,slice,tax:t});prev=up;
+  }
+  return {ti,col:ci,total,parts};
+}
+const sum=o=>Object.values(o).reduce((a,b)=>a+b,0);
+function calc(o){
+  const p=params(o.year),g=Math.max(0,+o.g||0);
+  const base=o.insW==null?g:Math.max(0,+o.insW||0);
+  const iw=o.insured?Math.min(Math.max(base,p.min),p.max):0;
+  const eeRate=sum(p.ee),erRate=sum(p.er);
+  const eeIns=iw*eeRate/100,erIns=iw*erRate/100;
+  const uhiEE=o.uhi?g*0.01:0,uhiER=o.uhi?Math.max(g*0.04,50):0;
+  const annualNet=12*(g-eeIns);
+  const exemption=PERSONAL_EXEMPTION*(o.disab?1.5:1);
+  const privDed=Math.max(0,Math.min(+o.priv||0,10000,0.15*annualNet));
+  const taxable=Math.max(0,annualNet-exemption-privDed);
+  const T=incomeTax(taxable);
+  const mTax=T.total/12;
+  const martyrs=o.martyrs?g*0.0005:0;
+  const net=g-eeIns-mTax-martyrs-uhiEE;
+  const bonus=Math.max(0,+o.bonus||0);
+  const TB=incomeTax(taxable+bonus);
+  const bonusTax=TB.total-T.total,bonusMar=o.martyrs?bonus*0.0005:0;
+  return {p,g,iw,eeRate,erRate,eeIns,erIns,uhiEE,uhiER,annualNet,exemption,privDed,taxable,T,mTax,martyrs,net,
+    erCost:g+erIns+uhiER,bonus,bonusTax,bonusMar,bonusNet:bonus-bonusTax-bonusMar};
+}
+/* Net -> gross. Net drops at column edges, so scan then bisect for the lowest gross that reaches the target. */
+function grossFromNet(target,o){
+  const f=g=>calc({...o,g}).net;
+  if(target<=0)return 0;
+  let step=Math.max(25,target/400),lo=0,hi=step;
+  while(f(hi)<target){lo=hi;hi+=step;if(hi>target*4+2e6)return NaN;}
+  for(let i=0;i<60;i++){const m=(lo+hi)/2;if(f(m)>=target)hi=m;else lo=m;}
+  return Math.round(hi*100)/100;
+}
+function cliff(r){
+  if(r.T.col===0)return null;
+  const lim=COLS[r.T.col-1][0];
+  const keepLim=lim-incomeTax(lim).total,keepNow=r.T.ti-r.T.total;
+  return keepNow<keepLim?{lim,loss:keepLim-keepNow}:null;
+}
+function project(o,startYear,mode,years){
+  const rows=[];let g=o.g;
+  for(let i=0;i<years;i++){
+    const y=startYear+i,r=calc({...o,g,year:y});
+    rows.push({y,g,r});
+    const pn=params(y+1);
+    g+=mode==='legal'?Math.max(0.03*(o.insured?r.iw:g),pn.raiseMin):g*(+mode)/100;
+  }
+  return rows;
+}
+/* End of service. Labor Law 14/2025 + Social Insurance Law 148/2019 (approximate). */
+function eos(o){
+  const y=Math.max(0,+o.years||0),W=Math.max(0,+o.wage||0),u=Math.min(y,Math.max(0,+o.uninsured||0));
+  const pre=Math.min(y,Math.max(0,+o.pre||0)),post=Math.max(0,Math.min(y-pre,o.maxPost??y)),ret=Math.max(0,+o.ret||0)/100;
+  const items=[];
+  const add=(who,label,amount,taxable,law)=>{if(amount>0)items.push({who,label,amount,taxable,law});};
+  if(o.reason==='arbitrary')add('er','تعويض الفصل بدون سبب مشروع (حد أدنى شهرين عن كل سنة)',2*W*y,false,'م 165 قانون العمل');
+  if(o.reason==='economic')add('er','تعويض الإنهاء لأسباب اقتصادية',W*Math.min(y,5)+1.5*W*Math.max(y-5,0),false,'م 241 قانون العمل');
+  if(o.reason==='fixed')add('er','تعويض انتهاء العقد محدد المدة',W*y,false,'م 154 قانون العمل');
+  if(o.reason!=='resign'&&u>0)add('er','مكافأة نهاية الخدمة عن سنوات غير مؤمَّن عليها',0.5*W*Math.min(u,5)+W*Math.max(u-5,0),false,'م 172 قانون العمل');
+  if(o.noNotice&&o.reason!=='resign')add('er','بدل مهلة الإخطار (3 أشهر)',3*W,true,'م 164 قانون العمل');
+  add('er','المقابل النقدي لرصيد الإجازات',W/30*Math.max(0,+o.leave||0),true,'م 125 قانون العمل');
+  const iw=Math.max(0,+o.iw||0);
+  let bal=0;for(let k=0;k<Math.ceil(post);k++){const frac=Math.min(1,post-k);bal=bal*(1+ret)+0.02*iw*12*frac;}
+  add('nosi','نظام المكافأة: رصيد اشتراكات 1% + 1% منذ 2020',bal,false,'م 36 وما بعدها قانون 148');
+  add('nosi','مكافأة عن مدد قبل 2020 (أجر شهر عن كل سنة)',iw*pre,false,'م 157 قانون 148');
+  const erGross=items.filter(i=>i.who==='er').reduce((a,i)=>a+i.amount,0);
+  const taxableAmt=items.filter(i=>i.taxable).reduce((a,i)=>a+i.amount,0);
+  const base=Math.max(0,+o.annualTaxable||0);
+  const tax=incomeTax(base+taxableAmt).total-incomeTax(base).total;
+  const nosi=items.filter(i=>i.who==='nosi').reduce((a,i)=>a+i.amount,0);
+  return {items,erGross,taxableAmt,tax,erNet:erGross-tax,nosi,total:erGross-tax+nosi};
+}
+if(typeof module!=='undefined')module.exports={calc,incomeTax,grossFromNet,cliff,project,params,yearInForce,eos};
+</script>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const fmt=(v,d=2)=>isFinite(v)?v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}):'—';
+const f0=v=>fmt(v,0);
+const TZ='Africa/Cairo';
+const cairoISO=()=>new Intl.DateTimeFormat('en-CA',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+const arDate=iso=>new Date(iso+'T12:00:00Z').toLocaleDateString('ar-EG-u-nu-latn',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
+let todayISO=cairoISO(),inForce=yearInForce(todayISO),mode='g',lastR=null,userPickedYear=false;
+
+/* guilloche security print */
+function guilloche(svg,seed,dense){
+  const W=svg.clientWidth||800,H=svg.clientHeight||400;let d='';
+  const n=dense?22:14;
+  for(let k=0;k<n;k++){
+    const amp=H*(.08+.012*k),ph=k*.45+seed,fr=(2+((k*7+seed)%3))*Math.PI/W;
+    let s=`M0 ${H/2}`;
+    for(let x=0;x<=W;x+=8){s+=`L${x} ${(H/2+amp*Math.sin(x*fr+ph)*Math.cos(x*fr*.37+ph*.6)).toFixed(1)}`;}
+    d+=`<path d="${s}"/>`;
+  }
+  const rings=[...Array(9)].map((_,i)=>`<circle cx="${W*.12}" cy="${H*.5}" r="${30+i*16}"/>`).join('');
+  svg.innerHTML=`<g fill="none" stroke="rgba(126,226,184,.13)" stroke-width="1">${d}${rings}</g>`;
+}
+const topG=$('topG'),noteG=$('noteG');
+const roG=new ResizeObserver(()=>{guilloche(topG,1,false);guilloche(noteG,3,true);});
+roG.observe(topG);roG.observe(noteG);
+
+/* year options */
+function fillYears(){
+  const sel=$('yr'),cur=sel.value;
+  const ys=[...new Set([...KNOWN_YEARS,inForce])].sort();
+  sel.innerHTML=ys.map(y=>`<option value="${y}">${y}${y===inForce?' · سارية الآن':(RULES[y]&&RULES[y].effective>todayISO?' · من '+arDate(RULES[y].effective):'')}</option>`).join('');
+  sel.value=userPickedYear&&ys.includes(+cur)?cur:inForce;
+}
+function tick(){
+  const now=new Date();
+  $('clock').textContent='القاهرة · '+now.toLocaleString('ar-EG-u-nu-latn',{timeZone:TZ,weekday:'long',day:'numeric',month:'long',year:'numeric',hour:'numeric',minute:'2-digit',second:'2-digit'});
+  const iso=cairoISO();
+  if(iso!==todayISO){todayISO=iso;const y=yearInForce(iso);if(y!==inForce){inForce=y;fillYears();render();}else{fillYears();}}
+  $('inForce').textContent=`القواعد السارية اليوم: ${inForce}`;
+  const next=KNOWN_YEARS.find(k=>RULES[k].effective>todayISO);
+  if(next){
+    const ms=new Date(RULES[next].effective+'T00:00:00+02:00')-now;
+    const d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5);
+    $('countdown').hidden=false;$('countdown').textContent=`قواعد ${next} بعد ${d} يوم و${h} ساعة`;
+  }else $('countdown').hidden=true;
+}
+
+const colNames=['صافي دخل حتى 600 ألف','600–700 ألف: سقطت الشريحة الصفرية','700–800 ألف: تبدأ من 15%','800–900 ألف: تبدأ من 20%','900 ألف–1.2 مليون: تبدأ من 22.5%','فوق 1.2 مليون: 25% ثم 27.5%'];
+const defaults={amt:20000,ins:true,same:true,iw:15000,dis:false,mar:true,uhi:false,prv:0,bon:0,rs:'legal'};
+function opts(){
+  return {year:+$('yr').value,insured:$('ins').checked,insW:$('same').checked?null:+$('iw').value,
+    disab:$('dis').checked,martyrs:$('mar').checked,uhi:$('uhi').checked,priv:+$('prv').value,bonus:+$('bon').value};
+}
+function setMode(m){
+  mode=m;$('mG').setAttribute('aria-pressed',m==='g');$('mN').setAttribute('aria-pressed',m==='n');
+  const cur=lastR?(m==='g'?lastR.g:lastR.net):+$('amt').value;
+  $('amtL').textContent=m==='g'?'إجمالي المرتب الشهري (جنيه)':'الصافي المطلوب شهريًا (جنيه)';
+  $('amt').value=Math.round(cur*100)/100;render();
+}
+function render(){
+  const o=opts(),a=+$('amt').value||0;
+  const g=mode==='g'?a:grossFromNet(a,o);
+  const r=calc({...o,g:isFinite(g)?g:0});lastR=r;
+  const p=r.p;
+  $('yrHint').textContent=`حد الاشتراك ${f0(p.min)}–${f0(p.max)} · العامل ${r.eeRate}% · صاحب العمل ${r.erRate}% · الحد الأدنى للأجور ${f0(p.minWage)}`;
+  $('iwBox').hidden=$('same').checked||!$('ins').checked;
+  $('same').disabled=!$('ins').checked;
+  $('serialL').textContent=`EGP · قواعد ${o.year}${o.year===inForce?' · سارية':''}`;
+  $('serialR').textContent='№ '+String(Math.round(r.g)).padStart(7,'0');
+  $('bigL').textContent=mode==='g'?'صافي المرتب الشهري':'الإجمالي المطلوب شهريًا';
+  $('big').textContent=fmt(mode==='g'?r.net:r.g);
+  const segs=[['صافي',r.net,'var(--net)'],['ضريبة',r.mTax,'var(--tax)'],['تأمينات العامل',r.eeIns+r.uhiEE,'var(--ins)'],['صندوق الشهداء',r.martyrs,'var(--mar)'],['فوق الإجمالي على صاحب العمل',r.erIns+r.uhiER,'var(--er)']];
+  const tot=r.erCost||1;
+  $('bar').innerHTML=segs.map(s=>`<div style="width:${s[1]/tot*100}%;background:${s[2]}" title="${s[0]}"></div>`).join('');
+  $('leg').innerHTML=segs.map(s=>`<div><i style="background:${s[2]}"></i>${s[0]}<b>${fmt(s[1])}</b></div>`).join('');
+  const eff=r.g?((r.g-r.net)/r.g*100):0;
+  $('figs').innerHTML=[
+    [mode==='g'?'الإجمالي':'الصافي المستهدف',fmt(mode==='g'?r.g:a)],
+    ['تكلفة صاحب العمل',fmt(r.erCost)],
+    ['نسبة الاستقطاع',fmt(eff,1)+'%'],
+    ['صافي سنوي مع المكافأة',f0(r.net*12+r.bonusNet)]
+  ].map(x=>`<div>${x[0]}<b>${x[1]}</b></div>`).join('');
+  const c=cliff(r),gap=mode==='n'&&r.net>a+0.5;
+  $('cliff').hidden=!c&&!gap;
+  if(c)$('cliff').textContent=`حافة ضريبية: وعاؤك تجاوز ${f0(c.lim)} جنيه سنويًا بقليل فسقطت عنك شرائح مخفضة. لو كان الوعاء ${f0(c.lim)} بالضبط لاحتفظت بـ ${f0(c.loss)} جنيه أكثر في السنة.`;
+  else if(gap)$('cliff').textContent=`هذا الصافي يقع عند حافة ضريبية لا يمكن الوصول إليها بدقة؛ أقل إجمالي يحققه يعطي صافيًا ${fmt(r.net)}.`;
+  $('colName').textContent='· '+colNames[r.T.col];
+  const maxT=Math.max(...r.T.parts.map(x=>x.tax),1);
+  $('lad').innerHTML=[0,10,15,20,22.5,25,27.5].map(rate=>{
+    const pt=r.T.parts.find(x=>x.rate===rate),used=pt&&pt.slice>0;
+    const rng=pt?`${f0(pt.from)} – ${pt.to===Infinity?'∞':f0(pt.to)}`:'لا تنطبق على هذا المستوى';
+    return `<div class="rung${used?'':' off'}"><span>${rate}%</span><div class="track"><span style="width:${used?Math.max(pt.tax/maxT*100,rate?2:0):0}%"></span><em>${rng}</em></div><span class="v">${used?fmt(pt.tax/12):'0.00'} / شهر</span></div>`;
+  }).join('');
+  const row=(l,v,cls='')=>`<tr class="${cls}"><td class="w">${l}</td><td class="${v<0?'neg':''}">${fmt(v)}</td><td class="${v<0?'neg':''}">${fmt(v*12)}</td></tr>`;
+  $('slip').innerHTML=`<thead><tr><th>البند</th><th>شهري</th><th>سنوي</th></tr></thead><tbody>`+
+    row('إجمالي المرتب',r.g)+
+    row(`حصة العامل في التأمينات (${r.eeRate}% من ${f0(r.iw)})`,-r.eeIns)+
+    (r.uhiEE?row('التأمين الصحي الشامل 1%',-r.uhiEE):'')+
+    row(`الإعفاء الشخصي${o.disab?' (+50%)':''}`,r.exemption/12)+
+    (r.privDed?row('أقساط تأمين خاص مخصومة',r.privDed/12):'')+
+    row('الوعاء الضريبي',r.T.ti/12)+
+    row('ضريبة كسب العمل',-r.mTax)+
+    (r.martyrs?row('صندوق الشهداء 0.05%',-r.martyrs):'')+
+    row('صافي المرتب',r.net,'tot')+
+    row(`تأمينات صاحب العمل (${r.erRate}%)`,r.erIns)+
+    (r.uhiER?row('التأمين الصحي الشامل على صاحب العمل',r.uhiER):'')+
+    row('التكلفة الكلية على صاحب العمل',r.erCost,'tot')+'</tbody>';
+  const nm={oad:'الشيخوخة والعجز والوفاة',rew:'نظام المكافأة (م 36)',inj:'إصابات العمل',sick:'المرض',unemp:'البطالة'};
+  $('insT').innerHTML=`<thead><tr><th>الفرع</th><th>العامل</th><th>صاحب العمل</th></tr></thead><tbody>`+
+    ['oad','rew','inj','sick','unemp'].map(k=>`<tr><td>${nm[k]}</td><td>${p.ee[k]?p.ee[k]+'% · '+fmt(r.iw*p.ee[k]/100):'—'}</td><td>${p.er[k]?p.er[k]+'% · '+fmt(r.iw*p.er[k]/100):'—'}</td></tr>`).join('')+
+    `<tr class="tot"><td>الإجمالي على ${f0(r.iw)}</td><td>${fmt(r.eeIns)}</td><td>${fmt(r.erIns)}</td></tr></tbody>`;
+  $('bonBox').hidden=!r.bonus;
+  if(r.bonus)$('bonT').innerHTML=`<tbody><tr><td>إجمالي المكافأة</td><td>${fmt(r.bonus)}</td></tr><tr><td class="w">الضريبة الإضافية بسببها</td><td class="neg">${fmt(-r.bonusTax)}</td></tr>${r.bonusMar?`<tr><td>صندوق الشهداء</td><td class="neg">${fmt(-r.bonusMar)}</td></tr>`:''}<tr class="tot"><td>صافي المكافأة</td><td>${fmt(r.bonusNet)}</td></tr></tbody>`;
+  const rows=project({...o,g:r.g},o.year,$('rs').value,5);
+  $('proj').innerHTML=`<thead><tr><th>السنة</th><th>الإجمالي</th><th>التأمينات</th><th>الضريبة</th><th>الصافي</th><th>تكلفة صاحب العمل</th></tr></thead><tbody>`+
+    rows.map(x=>`<tr><td>${x.y} ${x.y===inForce?'<span class="tag now">الآن</span>':x.r.p.est?'<span class="tag est">تقديري</span>':'<span class="tag">معلن</span>'}</td><td>${f0(x.g)}</td><td>${f0(x.r.eeIns)}</td><td>${f0(x.r.mTax)}</td><td><b>${f0(x.r.net)}</b></td><td>${f0(x.r.erCost)}</td></tr>`).join('')+'</tbody>';
+}
+let eWTouched=false;
+function renderEOS(){
+  const r=lastR;if(!r)return;
+  if(!eWTouched)$('eW').value=Math.round(r.g*100)/100;
+  const yrsSince2020=Math.max(0,(new Date(todayISO+'T00:00:00Z')-new Date('2020-01-01T00:00:00Z'))/31557600000);
+  const e=eos({years:+$('eY').value,wage:+$('eW').value,reason:$('eR').value,noNotice:$('eN').checked,leave:+$('eL').value,
+    uninsured:+$('eU').value,pre:+$('eP').value,ret:+$('eK').value,iw:r.iw,annualTaxable:r.taxable,maxPost:yrsSince2020});
+  $('eWho').innerHTML=[
+    ['من صاحب العمل (صافي)',e.erNet,`إجمالي ${fmt(e.erGross)} · ضريبة ${fmt(e.tax)}`],
+    ['من التأمينات (تقدير)',e.nosi,'تصرفها الهيئة عند استحقاق المعاش وفق شروط القانون'],
+    ['الإجمالي التقريبي',e.total,'قبل أي مستحقات تعاقدية إضافية']
+  ].map(x=>`<div><h3>${x[0]}</h3><div class="amt">${fmt(x[1])}</div><div class="hint">${x[2]}</div></div>`).join('');
+  $('eT').innerHTML=`<thead><tr><th>البند</th><th>الجهة</th><th>المبلغ</th><th>الضريبة</th><th>السند</th></tr></thead><tbody>`+
+    (e.items.length?e.items.map(i=>`<tr><td class="w">${i.label}</td><td>${i.who==='er'?'صاحب العمل':'التأمينات'}</td><td>${fmt(i.amount)}</td><td>${i.taxable?'خاضع':'معفى'}</td><td>${i.law}</td></tr>`).join(''):'<tr><td colspan="5">لا توجد مستحقات بهذه المدخلات.</td></tr>')+'</tbody>';
+  $('eNote').textContent='المعاملة الضريبية: مكافأة نهاية الخدمة والمعاشات ومبالغ التأمينات معفاة من ضريبة الدخل، والتعويضات المذكورة عُوملت هنا كمعفاة لأنها ليست مقابل عمل. بدل الإخطار ورصيد الإجازات يُعاملان كأجر خاضع ويُضافان لوعاء السنة. الأجر اليومي = الشهري ÷ 30. لا يشمل المعاش الشهري نفسه.';
+}
+$('eosF').addEventListener('input',e=>{if(e.target.id==='eW')eWTouched=true;renderEOS();});
+$('eosF').addEventListener('change',renderEOS);
+$('eosF').addEventListener('submit',e=>e.preventDefault());
+const _render=render;render=function(){_render();renderEOS();};
+$('log').innerHTML=CHANGELOG.map(([d,t])=>`<li><time datetime="${d}">${arDate(d)}</time><span>${t}</span></li>`).join('');
+$('upd').textContent='آخر مراجعة للقواعد: '+arDate(RULES_UPDATED);
+$('mG').onclick=()=>setMode('g');$('mN').onclick=()=>setMode('n');
+$('yr').addEventListener('change',()=>{userPickedYear=true;});
+$('frm').addEventListener('input',render);$('frm').addEventListener('change',render);
+$('frm').addEventListener('submit',e=>e.preventDefault());
+$('rst').onclick=()=>{for(const[k,v]of Object.entries(defaults)){const el=$(k);if(el.type==='checkbox')el.checked=v;else el.value=v;}userPickedYear=false;fillYears();lastR=null;setMode('g');};
+fillYears();tick();render();
+const clockTimer=setInterval(tick,1000);
+}
+</script>
